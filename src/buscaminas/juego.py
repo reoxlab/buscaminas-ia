@@ -7,7 +7,7 @@ import pygame as pg
 from .jugador_aleatorio import JugadorAleatorio
 from .solucionador import analizar_atasco, pasos_logicos
 from .tablero import CENTRO, Tablero
-from .video import ANCHO, CARBON, DORADO, PAPEL, SEMILLA_DEMO, VINO, Vista, botones_par, casilla_en
+from .video import ANCHO, CARBON, CLARO, DORADO, PAPEL, SEMILLA_DEMO, VINO, Vista, botones_par, casilla_en
 
 ALTO_JUEGO = 704
 BOTONES = (
@@ -83,8 +83,8 @@ class Partida:
             mensaje = "Sin más deducciones"
         vista.panel(pantalla.subsurface((0, 0, ANCHO, 640)), self.tablero, titulo, contador,
                     ultima=self.ultima, par=self.atasco.par_5050 if self.atasco else None,
-                    mensaje=mensaje, oscuro=self.modo == 2)
-        pg.draw.rect(pantalla, CARBON, (0, 640, ANCHO, ALTO_JUEGO - 640))
+                    mensaje=mensaje)
+        pg.draw.rect(pantalla, CLARO, (0, 640, ANCHO, ALTO_JUEGO - 640))
         for rect, rotulo, tecla in BOTONES:
             activo = (self.modo, tecla) in ((1, pg.K_1), (2, pg.K_2))
             pg.draw.rect(pantalla, VINO if activo else PAPEL, rect, border_radius=6)

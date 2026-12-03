@@ -62,16 +62,15 @@ class Vista:
         lienzo.blit(imagen, (x - imagen.get_width() // 2 if centrado else x, y))
 
     def panel(self, lienzo: pg.Surface, tablero: Tablero, titulo: str, contador: str,
-              *, ultima: Casilla | None = None, par=None, mensaje="", oscuro=False) -> None:
+              *, ultima: Casilla | None = None, par=None, mensaje="") -> None:
         """Dibuja un panel de 720×640 píxeles con título, tablero y estado.
 
         Sobre el lienzo se escriben el título y el contador. Se resalta la
         última casilla y se usan bordes dorados para el par, cuyos botones
-        describen su posición relativa. Sin par se muestra el mensaje.
-        Oscuro selecciona la paleta del panel. No devuelve valor.
+        describen su posición relativa. Sin par se muestra el mensaje. La paleta es la clara de Reox Lab. No devuelve valor.
         """
-        fondo = CARBON if oscuro else PAPEL
-        tinta = PAPEL if oscuro else CARBON
+        fondo = PAPEL
+        tinta = CARBON
         lienzo.fill(fondo)
         pg.draw.rect(lienzo, VINO, (0, 0, ANCHO, 6))
         self.texto_en(lienzo, titulo, ORIGEN_X, 16, fuente=self.titulo, color=tinta)
@@ -176,7 +175,7 @@ def renderizar(semilla: int, destino: Path) -> None:
                 vista.panel(arriba, azar.tablero, "Clics al azar", f"Clics: {azar.clics}",
                             ultima=ultima_azar, mensaje=mensaje_azar)
                 vista.panel(abajo, logico, "IA lógica", f"Deducciones: {pal}",
-                            ultima=ultima_logica, par=par, oscuro=True,
+                            ultima=ultima_logica, par=par,
                             mensaje=mensaje_logico if final_logico else f"Semilla {semilla}")
                 fotograma = pg.image.tobytes(lienzo, "RGB")
             ffmpeg.stdin.write(fotograma)
