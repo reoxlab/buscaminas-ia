@@ -19,3 +19,7 @@ Se exige al menos una apertura deducida además del primer clic y un par certifi
 | Soluciones de la frontera | 2 |
 | Casillas reveladas al detenerse | 215 |
 | Minas localizadas | 39 |
+
+En el juego, la semilla 37 es solo la de la demostración: sin `--semilla`,
+cada tablero usa una semilla aleatoria nueva, visible siempre en pantalla;
+`--semilla N` fija la semilla N en todos los tableros.

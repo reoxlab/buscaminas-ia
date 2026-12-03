@@ -18,16 +18,21 @@ instaladas, se puede ejecutar el juego con estos comandos.
 
 ```bash
 python -m pip install -r requirements.txt
-PYTHONPATH=src python -m buscaminas.juego --semilla 37
+PYTHONPATH=src python -m buscaminas.juego
 ```
+
+Sin `--semilla`, cada tablero nuevo usa una semilla aleatoria distinta, que se
+muestra siempre arriba a la derecha del panel para poder repetir la partida.
+Con `--semilla 37` se repite la partida de la demostración, y `R` vuelve a
+generarla igual.
 
 El paquete también se puede instalar con `python -m pip install .`.
 
 | Control | Acción |
 | --- | --- |
-| `1` o «Aleatorio» | Inicia la partida con clics automáticos uniformes. |
-| `2` o «Lógico» | Inicia la partida que avanza por deducciones. |
-| `R` o «Reiniciar» | Reinicia la modalidad actual con la misma semilla. |
+| `1` o «Aleatorio» | Juega el mismo tablero con clics automáticos uniformes. |
+| `2` o «Lógico» | Juega el mismo tablero avanzando por deducciones. |
+| `R` o «Reiniciar» | Genera un tablero nuevo con una semilla aleatoria nueva (con `--semilla`, repite el mismo tablero). |
 | Espacio o «Paso» | Ejecuta un paso. En el modo lógico se muestra la regla aplicada. |
 | Clic en una casilla dorada o su botón | Resuelve la elección cuando aparece el 50/50. |
 | Escape | Cierra la ventana. |
