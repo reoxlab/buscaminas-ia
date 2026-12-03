@@ -20,7 +20,9 @@ En cada ronda se ordenan las deducciones por tipo, con las minas primero,
 y por coordenada dentro de cada tipo. Se aplican las banderas y las
 aperturas seguras, y se recalculan las restricciones al acabar la ronda.
 Cuando una cascada abre una casilla ya deducida en esa ronda, se conserva
-la deducción y se omite el clic redundante.
+la deducción mientras la partida siga en curso y se omite el clic
+redundante. Si se gana, se cuenta la deducción que produce la victoria y
+se cierra la ronda en ese paso.
 
 ## Frontera y 50/50
 
@@ -37,7 +39,12 @@ describe el límite de esas reglas. El par certificado identifica dos
 casillas que la información visible no permite distinguir.
 
 Se examinan hasta 100 000 nodos y se guardan como máximo 10 000 asignaciones.
-Para fronteras de más de 25 casillas, el muestreo recorre las ramas en orden
+Para fronteras de más de 25 casillas, el recorrido explora las ramas en orden
 seudoaleatorio reproducible y se limita a 20 000 nodos. Si se trunca la
-búsqueda, `completo` vale falso, `n_soluciones` registra solo las asignaciones
-encontradas y se deja el par sin certificar.
+búsqueda, `completo` vale falso, `atascado` vale verdadero y `n_soluciones`
+registra solo las asignaciones encontradas. Como el truncamiento deja
+pendiente el veredicto, se conserva el atasco y el par queda sin certificar.
+
+Con cero minas restantes, la única asignación válida deja todas las
+casillas tapadas sin bandera libres de minas. Si la frontera está vacía,
+se cuenta la asignación vacía como única solución.

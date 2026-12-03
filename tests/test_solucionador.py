@@ -3,7 +3,7 @@
 import pytest
 
 from buscaminas import Tablero
-from buscaminas.solucionador import Restriccion, deducir, pasos_logicos, restricciones
+from buscaminas.solucionador import Restriccion, analizar_atasco, deducir, pasos_logicos, resolver, restricciones
 
 
 @pytest.mark.parametrize("semilla", [1, 7, 18, 37, 82])
@@ -52,3 +52,23 @@ def test_prueba_repetida():
     a, b = (0, 0), (0, 1)
     pruebas = deducir((Restriccion(frozenset({a, b}), 0), Restriccion(frozenset({a}), 0)))
     assert [prueba.casilla for prueba in pruebas] == [a, b]
+
+
+@pytest.mark.parametrize("cantidad", [3, 2])
+def test_restricciones_contradictorias(cantidad):
+    """Exige ValueError para un conjunto de la cantidad indicada con dos conteos."""
+    casillas = frozenset((0, columna) for columna in range(cantidad))
+    with pytest.raises(ValueError, match="^Restricciones contradictorias$"):
+        deducir((Restriccion(casillas, 1), Restriccion(casillas, 2)))
+
+
+def test_asignacion_sin_minas_restantes():
+    """Comprueba que la semilla 63 tiene una asignación completa sin minas pendientes."""
+    tablero = Tablero(63)
+    resolver(tablero)
+    assert tablero.minas_restantes == 0
+    assert len(tablero.tapadas()) == 1
+    assert not restricciones(tablero)
+    atasco = analizar_atasco(tablero)
+    assert atasco.n_soluciones == 1
+    assert atasco.completo

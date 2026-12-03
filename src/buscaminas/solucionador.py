@@ -7,6 +7,11 @@ from typing import Iterator
 
 from .tablero import CENTRO, Casilla, Tablero
 
+# Topes de enumeración para fronteras ordinarias, grandes y asignaciones guardadas.
+LIMITE_NODOS = 100_000
+LIMITE_NODOS_GRANDE = 20_000
+LIMITE_SOLUCIONES = 10_000
+
 
 @dataclass(frozen=True)
 class Restriccion:
@@ -54,6 +59,8 @@ def deducir(ecuaciones: tuple[Restriccion, ...]) -> tuple[Deduccion, ...]:
     """Clasifica casillas a partir de las ecuaciones, una vez por casilla.
 
     Devuelve primero las minas y luego las seguras, en orden de fila y columna.
+    Si dos ecuaciones exigen distintas cantidades para las mismas casillas,
+    lanza ValueError antes de aplicar las reglas.
     """
     pruebas = {}
 
@@ -67,6 +74,10 @@ def deducir(ecuaciones: tuple[Restriccion, ...]) -> tuple[Deduccion, ...]:
                 if prueba.mina != (minas > 0):
                     raise ValueError("Deducciones contradictorias")
 
+    minas_por_conjunto = {}
+    for ecuacion in ecuaciones:
+        if minas_por_conjunto.setdefault(ecuacion.casillas, ecuacion.minas) != ecuacion.minas:
+            raise ValueError("Restricciones contradictorias")
     for ecuacion in ecuaciones:
         registrar(ecuacion.casillas, ecuacion.minas, "A" if ecuacion.minas else "B")
     for primera, segunda in combinations(ecuaciones, 2):
@@ -88,12 +99,14 @@ def analizar_atasco(tablero: Tablero) -> Atasco:
     Cuenta asignaciones de la frontera compatibles con las minas sin localizar.
     Limita la búsqueda a 10 000 asignaciones y 100 000 nodos. Con más de 25
     variables recorre ramas en orden seudoaleatorio y limita a 20 000 nodos.
-    Solo certifica pares con una enumeración completa.
+    Devuelve un Atasco con el conteo observado. Una búsqueda truncada se
+    informa como atasco y solo se certifican pares con una enumeración completa.
+    Con cero minas restantes y frontera vacía, se cuenta la asignación vacía.
     """
     ecuaciones = restricciones(tablero)
     tapadas = set(tablero.tapadas())
     restantes = tablero.minas_restantes
-    if tablero.estado != "jugando" or not tablero.reveladas or not tapadas or restantes <= 0 or deducir(ecuaciones):
+    if tablero.estado != "jugando" or not tablero.reveladas or not tapadas or restantes < 0 or deducir(ecuaciones):
         return Atasco(False, 0, None, (), True)
     firmas = {c: [] for c in sorted(set().union(*(e.casillas for e in ecuaciones)))}
     for indice, ecuacion in enumerate(ecuaciones):
@@ -107,19 +120,20 @@ def analizar_atasco(tablero: Tablero) -> Atasco:
     nodos = 0
     completo = True
     grande = len(frontera) > 25
-    limite_nodos = 20_000 if grande else 100_000
+    limite_nodos = LIMITE_NODOS_GRANDE if grande else LIMITE_NODOS
     azar = Random(tablero.semilla)
 
     def explorar(posicion: int, minas: int, mascara: int) -> None:
         """Extiende la asignación parcial codificada en bits dentro de los límites.
 
         La posición cuenta variables asignadas y minas cuenta sus valores uno.
-        Guarda máscaras factibles y marca truncamiento si queda una rama pendiente.
+        La máscara guarda esas minas en bits. No devuelve valor, guarda las
+        máscaras factibles y marca truncamiento si se alcanza algún tope.
         """
         nonlocal nodos, completo
         if minas > restantes or minas + len(frontera) - posicion + libres < restantes:
             return
-        if nodos >= limite_nodos or len(soluciones) >= 10_000:
+        if nodos >= limite_nodos or len(soluciones) >= LIMITE_SOLUCIONES:
             completo = False
             return
         nodos += 1
@@ -149,14 +163,15 @@ def analizar_atasco(tablero: Tablero) -> Atasco:
                 return Atasco(True, len(soluciones), (a, b), tuple(ecuaciones[i] for i in firmas[a]), True)
     # Incluso con una única asignación de frontera, el exterior puede ser ambiguo.
     ambiguo = any(0 < restantes - s.bit_count() < libres for s in soluciones)
-    return Atasco(len(soluciones) > 1 or ambiguo, len(soluciones), None, (), completo)
+    return Atasco(not completo or len(soluciones) > 1 or ambiguo, len(soluciones), None, (), completo)
 
 
 def pasos_logicos(tablero: Tablero, inicio: Casilla = CENTRO) -> Iterator[Deduccion]:
-    """Abre inicio si hace falta y aplica A, B y C hasta quedar sin progreso.
+    """Abre inicio si hace falta y aplica A, B y C sobre el tablero.
 
-    Emite una prueba por casilla del lote. Si una cascada abre una segura
-    ya probada, conserva su deducción y omite el clic redundante.
+    Emite las pruebas hasta que se agotan las reglas o termina la partida.
+    Si una cascada abre una segura ya probada, conserva su deducción mientras
+    la partida siga en curso y omite el clic redundante.
     """
     if tablero.minas is None:
         tablero.revelar(inicio)
@@ -170,6 +185,8 @@ def pasos_logicos(tablero: Tablero, inicio: Casilla = CENTRO) -> Iterator[Deducc
             elif prueba.casilla not in tablero.reveladas:
                 tablero.revelar(prueba.casilla)
             yield prueba
+            if tablero.estado != "jugando":
+                return
 
 
 def resolver(tablero: Tablero, inicio: Casilla = CENTRO) -> tuple[list[Casilla], list[Casilla], int]:

@@ -1,6 +1,7 @@
 """Dibujo compartido y render vertical con las partidas del motor."""
 
 import os
+from itertools import count
 from pathlib import Path
 import subprocess
 
@@ -17,8 +18,31 @@ NUMEROS = ("", "#2044A0", "#246C32", "#BA302C", "#522C85", "#791D37", "#126D71",
 LADO = 29
 ORIGEN_X = (ANCHO - 16 * LADO) // 2
 ORIGEN_Y = 92
-PREGUNTA = "50/50: ¿izquierda o derecha?"
 SEMILLA_DEMO = 37
+
+
+def rotulos_par(par: tuple[Casilla, Casilla]) -> tuple[str, str]:
+    """Devuelve un rótulo por casilla, en el orden recibido para el par.
+
+    Usa la posición relativa si comparten fila o columna, y el orden
+    de entrada cuando las casillas están en diagonal.
+    """
+    (fila_a, columna_a), (fila_b, columna_b) = par
+    if columna_a == columna_b:
+        return ("Arriba", "Abajo") if fila_a < fila_b else ("Abajo", "Arriba")
+    if fila_a == fila_b:
+        return ("Izquierda", "Derecha") if columna_a < columna_b else ("Derecha", "Izquierda")
+    return "Primera", "Segunda"
+
+
+def pregunta_par(par: tuple[Casilla, Casilla]) -> str:
+    """Devuelve la pregunta 50/50 según los ejes que comparte el par de casillas."""
+    (fila_a, columna_a), (fila_b, columna_b) = par
+    if columna_a == columna_b:
+        return "50/50: ¿arriba o abajo?"
+    if fila_a == fila_b:
+        return "50/50: ¿izquierda o derecha?"
+    return "50/50: ¿cuál de las dos?"
 
 
 class Vista:
@@ -41,8 +65,10 @@ class Vista:
               *, ultima: Casilla | None = None, par=None, mensaje="", oscuro=False) -> None:
         """Dibuja un panel de 720×640 píxeles con título, tablero y estado.
 
-        Marca la última acción con un borde y el par ambiguo con dos bordes dorados.
-        Las opciones inferiores siguen el orden de par, de izquierda a derecha.
+        Sobre el lienzo se escriben el título y el contador. Se resalta la
+        última casilla y se usan bordes dorados para el par, cuyos botones
+        describen su posición relativa. Sin par se muestra el mensaje.
+        Oscuro selecciona la paleta del panel. No devuelve valor.
         """
         fondo = CARBON if oscuro else PAPEL
         tinta = PAPEL if oscuro else CARBON
@@ -75,9 +101,9 @@ class Vista:
                 pg.draw.rect(lienzo, DORADO, rect, 2)
             elif casilla == ultima and casilla != tablero.explosion:
                 pg.draw.rect(lienzo, VINO, rect, 2)
-        self.texto_en(lienzo, PREGUNTA if par else mensaje, ANCHO // 2, 568, color=tinta, centrado=True)
+        self.texto_en(lienzo, pregunta_par(par) if par else mensaje, ANCHO // 2, 568, color=tinta, centrado=True)
         if par:
-            for boton, casilla, opcion in zip(botones_par(), par, ("Izquierda", "Derecha")):
+            for boton, casilla, opcion in zip(botones_par(), par, rotulos_par(par)):
                 pg.draw.rect(lienzo, DORADO, boton, border_radius=5)
                 self.texto_en(lienzo, f"{opcion} {casilla}", boton.centerx, boton.y + 5, centrado=True)
 
@@ -95,10 +121,12 @@ def casilla_en(posicion: tuple[int, int]) -> Casilla | None:
 
 
 def renderizar(semilla: int, destino: Path) -> None:
-    """Codifica 36 segundos a 30 fps desde superficies RGB, sin abrir ventana.
+    """Escribe en destino un MP4 a 30 fps con dos partidas de la misma semilla.
 
-    Avanza ambas partidas reales en intervalos fijos y congela el cierre
-    para que se lea la pregunta. Requiere ffmpeg con libx264.
+    Dibuja sobre superficies RGB sin abrir ventana. Avanza las partidas en
+    intervalos fijos y, cuando ambas terminan, conserva ocho segundos del
+    cierre contando su primer fotograma. Requiere ffmpeg con libx264.
+    No devuelve valor.
     """
     os.environ["SDL_VIDEODRIVER"] = "dummy"
     vista = Vista()
@@ -120,7 +148,8 @@ def renderizar(semilla: int, destino: Path) -> None:
     ]
     with subprocess.Popen(orden, stdin=subprocess.PIPE) as ffmpeg:
         fotograma = b""
-        for indice in range(36 * FPS):
+        ultimo_cambio = 0
+        for indice in count():
             cambio = indice == 0
             if indice >= 24 and (indice - 24) % 29 == 0 and azar.tablero.estado == "jugando":
                 ultima_azar = azar.paso()
@@ -139,6 +168,7 @@ def renderizar(semilla: int, destino: Path) -> None:
                     ultima_logica = prueba.casilla
                 cambio = True
             if cambio:
+                ultimo_cambio = indice
                 mensaje_azar = {"perdido": f"Mina al clic {azar.clics}", "ganado": "Victoria"}.get(
                     azar.tablero.estado, f"Semilla {semilla}"
                 )
@@ -150,6 +180,8 @@ def renderizar(semilla: int, destino: Path) -> None:
                             mensaje=mensaje_logico if final_logico else f"Semilla {semilla}")
                 fotograma = pg.image.tobytes(lienzo, "RGB")
             ffmpeg.stdin.write(fotograma)
+            if final_logico and azar.tablero.estado != "jugando" and indice - ultimo_cambio + 1 >= 8 * FPS:
+                break
         ffmpeg.stdin.close()
         if ffmpeg.wait():
             raise RuntimeError("ffmpeg no pudo codificar el vídeo")
