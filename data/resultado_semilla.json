@@ -1,0 +1,22 @@
+{
+  "semilla": 37,
+  "inicio": [
+    7,
+    7
+  ],
+  "clic_mina_aleatorio": 8,
+  "deducciones": 135,
+  "par_5050": [
+    [
+      14,
+      15
+    ],
+    [
+      15,
+      15
+    ]
+  ],
+  "n_soluciones": 2,
+  "casillas_reveladas": 215,
+  "minas_localizadas": 39
+}
