@@ -26,7 +26,7 @@ muestra siempre arriba a la derecha del panel para poder repetir la partida.
 Con `--semilla 37` se repite la partida de la demostración, y `R` vuelve a
 generarla igual.
 
-El paquete también se puede instalar con `python -m pip install .`.
+El paquete también se puede instalar con `python -m pip install.`.
 
 | Control | Acción |
 | --- | --- |
@@ -60,6 +60,6 @@ El [MP4](video/buscaminas-9x16.mp4) se generó a 720 × 1280, 30 fps y 36 segund
 
 ## Referencia
 
-El formato de la comparación y las tres reglas se tomaron del reel de Rafael
-Espigares (@hieratico.ia). Se usó la descripción aportada en el encargo porque
-el enlace no se pudo abrir durante la ejecución. [Reel de referencia](https://www.instagram.com/reel/DgfbktHNtoG/)
+El formato de la comparación y las tres reglas se tomaron Rafael
+Se usó la descripción aportada en el encargo porque
+el enlace no se pudo abrir durante la ejecución.
