@@ -40,12 +40,12 @@ El paquete también se puede instalar con `python -m pip install.`.
 ## Pruebas, semilla y vídeo
 
 ```bash
-/home/rixuko/venvs/autodromo/bin/python -m pytest tests/ -v
-PYTHONPATH=src /home/rixuko/venvs/autodromo/bin/python scripts/buscar_semilla.py
-PYTHONPATH=src /home/rixuko/venvs/autodromo/bin/python scripts/render_video.py
+python3 -m pytest tests/ -v
+PYTHONPATH=src python3 scripts/buscar_semilla.py
+PYTHONPATH=src python3 scripts/render_video.py
 ```
 
-En Magi, pytest 9.2.0 recopiló 21 pruebas y devolvió `21 passed in 0.11s`.
+En el equipo local, pytest 9.2.0 recopiló 21 pruebas y devolvió `21 passed in 0.11s`.
 El [MP4](video/buscaminas-9x16.mp4) se generó a 720 × 1280, 30 fps y 36 segundos.
 [Procedimiento de render y medición](docs/video.md)
 
@@ -56,7 +56,6 @@ El [MP4](video/buscaminas-9x16.mp4) se generó a 720 × 1280, 30 fps y 36 segund
 | `tests/` | Pruebas del motor, las reglas y ambas partidas. |
 | `docs/` | [Recuento de deducciones](docs/deducciones.md), medición de la semilla y render. |
 | `data/resultado_semilla.json` | Medición reproducible en formato JSON. |
-| `graphify-out/` | Grafo local del código, ignorado por Git. |
 
 ## Referencia
 
